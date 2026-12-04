@@ -1,0 +1,559 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Scale Atlas</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: one column. Controls on top, keyboard as the hero, then what the scale is made of.
+   Colour: cool slate ground, ultramarine for scale tones, amber reserved for the root. */
+:root{
+  --bg:#eceff4; --surface:#ffffff; --surface-2:#f3f5f9; --ink:#141922; --muted:#586272; --line:#d5dbe5;
+  --accent:#2c4bd8; --accent-ink:#ffffff;
+  --root:#eaa611; --root-ink:#1b1400;
+  --key-white:#fbfaf6; --key-black:#171a20; --key-edge:#8f98a8;
+  --kw-scale:#c5d2ff; --kb-scale:#3857ee; --key-text:#10163a;
+  --font-display:'Space Grotesk',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e1117; --surface:#171b23; --surface-2:#1e232d; --ink:#e8ecf2; --muted:#9aa5b6; --line:#2a313d;
+    --accent:#8aa0ff; --accent-ink:#0b1030; --root:#f2b93b; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e1117; --surface:#171b23; --surface-2:#1e232d; --ink:#e8ecf2; --muted:#9aa5b6; --line:#2a313d;
+  --accent:#8aa0ff; --accent-ink:#0b1030; --root:#f2b93b; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font:400 15px/1.5 var(--font-body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:28px 56px;
+}
+.wrap{max-width:980px;margin:0 auto;display:grid;gap:16px}
+header h1{font:700 30px/1.1 var(--font-display);letter-spacing:-.01em;margin:0 0 6px}
+header p{margin:0;color:var(--muted);max-width:60ch}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;min-width:0}
+.field{display:grid;gap:8px;min-width:0}
+.field+.field{margin-top:16px}
+.label{font:600 12px/1 var(--font-body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+input[type=search],select{
+  width:100%;min-width:0;height:42px;border-radius:10px;border:1px solid var(--line);
+  background:var(--surface-2);color:var(--ink);font:500 15px var(--font-body);padding:0 12px;
+}
+select{text-overflow:ellipsis}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pick{display:grid;grid-template-columns:42px minmax(0,1fr) 42px;gap:8px}
+.icon-btn{height:42px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);font:600 20px/1 var(--font-body);cursor:pointer}
+.icon-btn:hover{border-color:var(--accent)}
+.roots{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px}
+.chip{
+  height:42px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);
+  font:600 15px var(--font-display);cursor:pointer;padding:0;
+}
+.chip:hover{border-color:var(--accent)}
+.chip[aria-checked="true"]{background:var(--root);border-color:var(--root);color:var(--root-ink)}
+.opts{display:flex;flex-wrap:wrap;gap:16px 24px;align-items:flex-end;margin-top:16px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface-2)}
+.seg button{height:38px;min-width:48px;padding:0 14px;border:0;background:transparent;color:var(--ink);font:600 14px var(--font-body);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.play{
+  margin-left:auto;height:38px;padding:0 18px;border-radius:10px;border:0;background:var(--accent);color:var(--accent-ink);
+  font:600 14px var(--font-body);cursor:pointer;
+}
+.kbd-card{padding:14px 14px 10px}
+.kbd-scroll{overflow-x:auto;padding-bottom:4px}
+.kbd-scroll svg{display:block;width:100%;height:auto}
+.key{cursor:pointer;outline:none}
+.wk{fill:var(--key-white);stroke:var(--key-edge);stroke-width:1.2}
+.wk.on{fill:var(--kw-scale)}
+.wk.root{fill:var(--root)}
+.bk{fill:var(--key-black);stroke:#05060a;stroke-width:1}
+.bk.on{fill:var(--kb-scale)}
+.bk.root{fill:var(--root)}
+.out{opacity:.5}
+.nm{font:600 15px var(--font-body);text-anchor:middle;fill:var(--key-text);pointer-events:none}
+.dg{font:500 11px var(--font-body);text-anchor:middle;fill:var(--key-text);opacity:.75;pointer-events:none}
+.tb{fill:#fff}
+.r{fill:var(--root-ink);opacity:1}
+.key:hover rect{stroke:var(--accent);stroke-width:2}
+.key:focus-visible rect,.key.playing rect{stroke:var(--accent);stroke-width:3.2}
+.key.playing rect{filter:brightness(.88)}
+.info{display:grid;grid-template-columns:minmax(0,1fr) 170px;gap:20px;align-items:start}
+.eyebrow{margin:0 0 4px;font:600 12px var(--font-body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.info h2{font:700 28px/1.15 var(--font-display);margin:0;text-wrap:balance;letter-spacing:-.01em}
+.aliases{margin:6px 0 0;color:var(--muted);text-wrap:balance}
+.facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 16px;margin:18px 0 0}
+.facts dt{font:600 12px/1.9 var(--font-body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.facts dd{margin:0;font-variant-numeric:tabular-nums;display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-width:0}
+.tag{display:inline-block;min-width:34px;text-align:center;padding:3px 8px;border-radius:7px;background:var(--surface-2);border:1px solid var(--line);font:600 14px var(--font-body)}
+.tag.root{background:var(--root);border-color:var(--root);color:var(--root-ink)}
+.tag.step{min-width:30px;font-size:13px}
+.linklike{border:1px solid var(--line);background:var(--surface-2);color:var(--accent);border-radius:7px;padding:3px 9px;font:500 13px var(--font-body);cursor:pointer}
+.linklike:hover{border-color:var(--accent)}
+.pcc{margin:0;display:grid;gap:6px;justify-items:center}
+.pcc svg{width:170px;height:170px}
+.pcc figcaption{font-size:12px;color:var(--muted);text-align:center}
+.card h3{margin:0 0 12px;font:700 18px var(--font-display)}
+.sub{margin:-6px 0 12px;color:var(--muted);font-size:13px}
+.modes{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.mode{
+  display:grid;grid-template-columns:34px 38px minmax(0,1fr);gap:8px;align-items:center;text-align:left;
+  padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);cursor:pointer;
+  font:500 14px var(--font-body);
+}
+.mode:hover{border-color:var(--accent)}
+.mode[aria-current="true"]{border-color:var(--root);box-shadow:inset 0 0 0 1px var(--root)}
+.mode:disabled{cursor:default;opacity:.65}
+.mode b{font:700 14px var(--font-display);color:var(--accent)}
+.mode .deg{color:var(--muted);font-variant-numeric:tabular-nums}
+.mode span.n{overflow-wrap:anywhere}
+footer{color:var(--muted);font-size:12px}
+@media (max-width:640px){
+  .roots{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .info{grid-template-columns:minmax(0,1fr)}
+  .pcc{justify-items:start}
+  .play{margin-left:0}
+  header h1{font-size:26px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Scale Atlas</h1>
+    <p id="intro">Pick a scale and a starting note to see it on the keyboard.</p>
+  </header>
+
+  <section class="card" aria-label="Choose a scale">
+    <div class="field">
+      <label class="label" for="q">Scale</label>
+      <input id="q" type="search" placeholder="Search by name, e.g. hijaz, altered, messiaen" autocomplete="off">
+      <div class="pick">
+        <button class="icon-btn" id="prev" aria-label="Previous scale" type="button">&#8249;</button>
+        <select id="sel" aria-label="Scale"></select>
+        <button class="icon-btn" id="next" aria-label="Next scale" type="button">&#8250;</button>
+      </div>
+    </div>
+    <div class="field">
+      <span class="label" id="rootLabel">Starting note</span>
+      <div class="roots" id="roots" role="radiogroup" aria-labelledby="rootLabel"></div>
+    </div>
+    <div class="opts">
+      <div class="field">
+        <span class="label">Spelling</span>
+        <div class="seg" id="spell"><button type="button" data-v="sharp" aria-pressed="true">&#9839; sharps</button><button type="button" data-v="flat" aria-pressed="false">&#9837; flats</button></div>
+      </div>
+      <div class="field">
+        <span class="label">Octaves</span>
+        <div class="seg" id="octs"><button type="button" data-v="1" aria-pressed="true">1</button><button type="button" data-v="2" aria-pressed="false">2</button></div>
+      </div>
+      <button class="play" id="play" type="button">&#9654; Play scale</button>
+    </div>
+  </section>
+
+  <section class="card kbd-card" aria-label="Keyboard">
+    <div class="kbd-scroll" id="kbdScroll"></div>
+  </section>
+
+  <section class="card info" aria-live="polite">
+    <div>
+      <p class="eyebrow" id="cat"></p>
+      <h2 id="title"></h2>
+      <p class="aliases" id="aliases"></p>
+      <dl class="facts" id="facts"></dl>
+    </div>
+    <figure class="pcc">
+      <svg id="circle" viewBox="0 0 170 170" role="img" aria-label="Scale shape on the twelve-note circle"></svg>
+      <figcaption>Shape on the 12-note circle, root at the top</figcaption>
+    </figure>
+  </section>
+
+  <section class="card" id="modesCard">
+    <h3>Modes of this scale</h3>
+    <p class="sub" id="modesSub"></p>
+    <div class="modes" id="modes"></div>
+  </section>
+
+  <footer id="foot"></footer>
+</div>
+
+<script>
+const DATA = {"cats": ["Major/Minor", "Major Modes", "Melodic Minor Modes", "Harmonic Minor Modes", "Harmonic Major Modes", "Other Heptatonic", "Chinese Pentatonic", "Japanese Pentatonic", "Indonesian Pentatonic", "Ethiopian Pentatonic", "Blues", "Bebop", "Symmetrical", "Other Exotic Scales"], "scales": [{"n": "Major (Ionian)", "s": [0, 2, 4, 5, 7, 9, 11], "c": 0}, {"n": "Natural Minor (Aeolian)", "s": [0, 2, 3, 5, 7, 8, 10], "c": 0}, {"n": "Melodic Minor (Jazz Minor)", "s": [0, 2, 3, 5, 7, 9, 11], "c": 0}, {"n": "Harmonic Minor (Aeolian #7)", "s": [0, 2, 3, 5, 7, 8, 11], "c": 0}, {"n": "Harmonic Major (Ionian b6)", "s": [0, 2, 4, 5, 7, 8, 11], "c": 0}, {"n": "Lydian", "s": [0, 2, 4, 6, 7, 9, 11], "c": 1}, {"n": "Ionian/Major", "s": [0, 2, 4, 5, 7, 9, 11], "c": 1}, {"n": "Mixolydian", "s": [0, 2, 4, 5, 7, 9, 10], "c": 1}, {"n": "Dorian", "s": [0, 2, 3, 5, 7, 9, 10], "c": 1}, {"n": "Aeolian/Minor", "s": [0, 2, 3, 5, 7, 8, 10], "c": 1}, {"n": "Phrygian", "s": [0, 1, 3, 5, 7, 8, 10], "c": 1}, {"n": "Locrian", "s": [0, 1, 3, 5, 6, 8, 10], "c": 1}, {"n": "Dorian b2 / Phrygian #6", "s": [0, 1, 3, 5, 7, 9, 10], "c": 2}, {"n": "Lydian #5 / Lydian Augmented", "s": [0, 2, 4, 6, 8, 9, 11], "c": 2}, {"n": "Lydian b7 / Lydian Dominant / Mixolydian #4 (Acoustic / Overtone)", "s": [0, 2, 4, 6, 7, 9, 10], "c": 2}, {"n": "Mixolydian b6 (Hindu / Melodic Major)", "s": [0, 2, 4, 5, 7, 8, 10], "c": 2}, {"n": "Aeolian b5 / Locrian #2 (Half-Diminished)", "s": [0, 2, 3, 5, 6, 8, 10], "c": 2}, {"n": "Super Locrian (Altered / Diminished Whole Tone)", "s": [0, 1, 3, 4, 6, 8, 10], "c": 2}, {"n": "Locrian #6 / Locrian Natural 6", "s": [0, 1, 3, 5, 6, 9, 10], "c": 3}, {"n": "Ionian #5 / Ionian Augmented", "s": [0, 2, 4, 5, 8, 9, 11], "c": 3}, {"n": "Dorian #4 (Ukrainian Dorian / Romanian Minor)", "s": [0, 2, 3, 6, 7, 9, 10], "c": 3}, {"n": "Phrygian Dominant (Hijaz / Spanish Gypsy)", "s": [0, 1, 4, 5, 7, 8, 10], "c": 3}, {"n": "Lydian #2/ Lydian #9", "s": [0, 3, 4, 6, 7, 9, 11], "c": 3}, {"n": "Ultra Locrian / Super Locrain bb7 (Altered Diminished)", "s": [0, 1, 3, 4, 6, 8, 9], "c": 3}, {"n": "Dorian b5", "s": [0, 2, 3, 5, 6, 9, 10], "c": 4}, {"n": "Phrygian b4", "s": [0, 1, 3, 4, 7, 8, 10], "c": 4}, {"n": "Lydian b3 / Lydian Diminished", "s": [0, 2, 3, 6, 7, 9, 11], "c": 4}, {"n": "Mixolydian b2", "s": [0, 1, 4, 5, 7, 9, 10], "c": 4}, {"n": "Lydian #2 #5 / Lydian Augmented #2", "s": [0, 3, 4, 6, 8, 9, 11], "c": 4}, {"n": "Locrian bb7", "s": [0, 1, 3, 5, 6, 8, 9], "c": 4}, {"n": "Major Locrian / Arabic", "s": [0, 2, 4, 5, 6, 8, 10], "c": 5}, {"n": "Neapolitan Major", "s": [0, 1, 3, 5, 7, 9, 11], "c": 5}, {"n": "Neapolitan Minor", "s": [0, 1, 3, 5, 7, 8, 11], "c": 5}, {"n": "Oriental", "s": [0, 1, 4, 5, 6, 9, 10], "c": 5}, {"n": "Double Harmonic Major / Gypsy Major / Byzantine", "s": [0, 1, 4, 5, 7, 8, 11], "c": 5}, {"n": "Double Harmonic Minor / Gypsy Minor / Hungarian Minor", "s": [0, 2, 3, 6, 7, 8, 11], "c": 5}, {"n": "Hungarian Major", "s": [0, 3, 4, 6, 7, 9, 10], "c": 5}, {"n": "Persian", "s": [0, 1, 4, 5, 6, 8, 11], "c": 5}, {"n": "Enigmatic Minor", "s": [0, 1, 3, 6, 7, 10, 11], "c": 5}, {"n": "Enigmatic Major", "s": [0, 1, 4, 6, 8, 10, 11], "c": 5}, {"n": "Major / Gong", "s": [0, 2, 4, 7, 9], "c": 6}, {"n": "Egyptian / Shang / Suspended", "s": [0, 2, 5, 7, 10], "c": 6}, {"n": "Man Gong / Jue", "s": [0, 3, 5, 8, 10], "c": 6}, {"n": "Ritusen / Zhi", "s": [0, 2, 5, 7, 9], "c": 6}, {"n": "Minor / Yu", "s": [0, 3, 5, 7, 10], "c": 6}, {"n": "Chinese", "s": [0, 4, 6, 7, 11], "c": 7}, {"n": "Hirajoshi", "s": [0, 2, 3, 7, 8], "c": 7}, {"n": "Insen", "s": [0, 1, 5, 7, 10], "c": 7}, {"n": "Iwato", "s": [0, 1, 5, 6, 10], "c": 7}, {"n": "Yo", "s": [0, 2, 5, 7, 9], "c": 7}, {"n": "Kumoi", "s": [0, 2, 3, 7, 9], "c": 7}, {"n": "Pelog", "s": [0, 1, 3, 7, 8], "c": 8}, {"n": "Slendro", "s": [0, 2, 5, 7, 10], "c": 8}, {"n": "Tizita Major", "s": [0, 2, 4, 7, 9], "c": 9}, {"n": "Tizita Minor", "s": [0, 2, 3, 7, 8], "c": 9}, {"n": "Bati Major", "s": [0, 4, 5, 7, 11], "c": 9}, {"n": "Bati Minor", "s": [0, 3, 5, 7, 10], "c": 9}, {"n": "Ambassel Minor", "s": [0, 1, 5, 7, 8], "c": 9}, {"n": "Anchihoye", "s": [0, 1, 5, 6, 9], "c": 9}, {"n": "Yematibela", "s": [0, 2, 5, 7, 10], "c": 9}, {"n": "Blues Major", "s": [0, 2, 3, 4, 7, 9], "c": 10}, {"n": "Blues Minor", "s": [0, 3, 5, 6, 7, 10], "c": 10}, {"n": "Blues Composite", "s": [0, 2, 3, 4, 5, 6, 7, 9, 10], "c": 10}, {"n": "Major Bebop", "s": [0, 2, 4, 5, 7, 8, 9, 11], "c": 11}, {"n": "Dominant/Mixolydian Bebop", "s": [0, 2, 4, 5, 7, 9, 10, 11], "c": 11}, {"n": "Minor/Dorian Bebop", "s": [0, 2, 3, 4, 5, 7, 9, 10], "c": 11}, {"n": "Melodic Minor Bebop", "s": [0, 2, 3, 5, 7, 8, 9, 11], "c": 11}, {"n": "Harmonic Minor Bebop", "s": [0, 2, 3, 5, 7, 8, 10, 11], "c": 11}, {"n": "Whole Tone / Messiaen Mode 1", "s": [0, 2, 4, 6, 8, 10], "c": 12}, {"n": "Octatonic (Half Whole / Dominant Diminished)", "s": [0, 1, 3, 4, 6, 7, 9, 10], "c": 12}, {"n": "Octatonic (Whole Half / Diminished)", "s": [0, 2, 3, 5, 6, 8, 9, 11], "c": 12}, {"n": "Augmented (m3-m2)", "s": [0, 3, 4, 7, 8, 11], "c": 12}, {"n": "Augmented (m2-m3)", "s": [0, 1, 4, 5, 8, 9], "c": 12}, {"n": "Tritone", "s": [0, 1, 4, 6, 7, 10], "c": 12}, {"n": "Messiaen Mode 3", "s": [0, 2, 3, 4, 6, 7, 8, 10, 11], "c": 12}, {"n": "Messiaen Mode 4", "s": [0, 1, 2, 5, 6, 7, 8, 11], "c": 12}, {"n": "Messiaen Mode 5", "s": [0, 1, 5, 6, 7, 11], "c": 12}, {"n": "Messiaen Mode 6", "s": [0, 2, 4, 5, 6, 8, 10, 11], "c": 12}, {"n": "Messiaen Mode 7", "s": [0, 1, 2, 3, 5, 6, 7, 8, 9, 11], "c": 12}, {"n": "Chromatic", "s": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], "c": 12}, {"n": "Mixolydian Hexatonic", "s": [0, 2, 4, 5, 7, 10], "c": 13}, {"n": "Prometheus (Mystic Chord)", "s": [0, 2, 4, 6, 9, 10], "c": 13}, {"n": "Iberian", "s": [0, 1, 4, 5, 7, 10], "c": 13}, {"n": "Algerian", "s": [0, 2, 3, 5, 6, 7, 8, 11], "c": 13}, {"n": "Moorish Phrygian", "s": [0, 1, 3, 4, 5, 7, 8, 10, 11], "c": 13}]};
+
+const LET = ['C','D','E','F','G','A','B'];
+const NAT = [0,2,4,5,7,9,11];
+const MAJ = [0,2,4,5,7,9,11];
+const SHARPS = ['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
+const FLATS  = ['C','D♭','D','E♭','E','F','G♭','G','A♭','A','B♭','B'];
+const ACC = {'-2':'♭♭','-1':'♭','0':'','1':'♯','2':'♯♯'};
+const SIZE = {5:'Pentatonic',6:'Hexatonic',7:'Heptatonic',8:'Octatonic',9:'Nonatonic',10:'Decatonic',12:'Chromatic'};
+const STEP = {1:'H',2:'W',3:'W+H',4:'2W'};
+const DEG_OVERRIDE = {
+  '0,2,4,6,8,10': ['1','2','3','♯4','♯5','♭7'],
+  '0,3,4,7,8,11': ['1','♯2','3','5','♯5','7'],
+  '0,1,4,5,8,9':  ['1','♭2','3','4','♯5','6']
+};
+
+const $ = id => document.getElementById(id);
+const fmt = s => s.replace(/\bbb(?=\d)/g,'♭♭').replace(/\bb(?=\d)/g,'♭').replace(/#(?=\d)/g,'♯');
+const norm = s => s.toLowerCase().replace(/♯/g,'#').replace(/♭/g,'b');
+
+DATA.scales.forEach(s => {
+  s.key = s.s.join(',');
+  s.hay = norm(DATA.cats[s.c] + ' ' + s.n);
+});
+const byKey = {};
+DATA.scales.forEach((s,i) => { (byKey[s.key] = byKey[s.key] || []).push(i); });
+
+function parseName(n){
+  const f = fmt(n);
+  const m = f.search(/\s*(\/|\()/);
+  if (m < 0) return {primary:f, aliases:''};
+  const primary = f.slice(0,m).trim();
+  const aliases = f.slice(m).replace(/^[\s/(]+/,'').replace(/\s*\(\s*/g,' / ').replace(/\)/g,'').replace(/\s*\/\s*/g,' / ').trim();
+  return {primary, aliases};
+}
+
+function noteNames(notes, root, flats){
+  const tbl = flats ? FLATS : SHARPS;
+  if (notes.length === 7){
+    const rl = LET.indexOf(tbl[root][0]);
+    const out = [];
+    let ok = true;
+    for (let d=0; d<7; d++){
+      const l = (rl+d)%7, target = (root+notes[d])%12;
+      const diff = ((target-NAT[l]+18)%12)-6;
+      if (Math.abs(diff) > 2){ ok = false; break; }
+      out.push(LET[l]+ACC[diff]);
+    }
+    if (ok) return out;
+  }
+  return notes.map(n => tbl[(root+n)%12]);
+}
+
+function degreeLabels(notes){
+  const k = notes.join(',');
+  if (DEG_OVERRIDE[k]) return DEG_OVERRIDE[k];
+  if (notes.length === 7){
+    return notes.map((s,i) => (ACC[s-MAJ[i]] ?? '?') + (i+1));
+  }
+  const has = n => notes.includes(n);
+  return notes.map(s => {
+    switch (s){
+      case 0: return '1';
+      case 1: return '♭2';
+      case 2: return '2';
+      case 3: return (has(4) && !has(2) && !has(5)) ? '♯2' : '♭3';
+      case 4: return '3';
+      case 5: return '4';
+      case 6: return has(5) ? '♭5' : '♯4';
+      case 7: return '5';
+      case 8: return has(7) || has(9) ? '♭6' : '♯5';
+      case 9: return '6';
+      case 10: return '♭7';
+      default: return '7';
+    }
+  });
+}
+
+function stepsOf(notes){
+  return notes.map((n,i) => (((notes[(i+1)%notes.length]-n+12)%12) || 12));
+}
+function transpositions(notes){
+  const set = new Set(notes);
+  for (let t=1; t<=12; t++){
+    if (notes.every(n => set.has((n+t)%12))) return t;
+  }
+  return 12;
+}
+
+const state = {idx: 0, root: 0, flats: false, oct: 1, query: ''};
+let filtered = [];
+let timers = [];
+let ac = null;
+
+const sel = $('sel');
+const cur = () => DATA.scales[state.idx];
+
+/* ---------- scale picker ---------- */
+function buildSelect(){
+  const toks = norm(state.query).split(/\s+/).filter(Boolean);
+  sel.innerHTML = '';
+  filtered = [];
+  DATA.cats.forEach((cat,ci) => {
+    const items = [];
+    DATA.scales.forEach((s,i) => {
+      if (s.c === ci && toks.every(t => s.hay.includes(t))) items.push(i);
+    });
+    if (!items.length) return;
+    const g = document.createElement('optgroup');
+    g.label = cat;
+    items.forEach(i => {
+      const o = document.createElement('option');
+      o.value = i;
+      o.textContent = fmt(DATA.scales[i].n);
+      g.appendChild(o);
+      filtered.push(i);
+    });
+    sel.appendChild(g);
+  });
+  if (!filtered.length){
+    const o = document.createElement('option');
+    o.textContent = 'No scale matches';
+    o.disabled = true; o.selected = true;
+    sel.appendChild(o);
+    return false;
+  }
+  if (!filtered.includes(state.idx)) state.idx = filtered[0];
+  sel.value = String(state.idx);
+  return true;
+}
+
+function buildRoots(){
+  const box = $('roots');
+  box.innerHTML = '';
+  const tbl = state.flats ? FLATS : SHARPS;
+  tbl.forEach((name,pc) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'chip'; b.textContent = name;
+    b.setAttribute('role','radio');
+    b.setAttribute('aria-checked', String(pc === state.root));
+    b.addEventListener('click', () => { state.root = pc; render(); });
+    box.appendChild(b);
+  });
+}
+
+/* ---------- audio ---------- */
+function tone(m, dur){
+  dur = dur || 1.1;
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === 'suspended') ac.resume();
+    const t = ac.currentTime, f = 440*Math.pow(2,(m-69)/12);
+    const g = ac.createGain();
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(0.26,t+0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    g.connect(ac.destination);
+    [['triangle',1,1],['sine',2,0.22]].forEach(p => {
+      const o = ac.createOscillator(), og = ac.createGain();
+      o.type = p[0]; o.frequency.value = f*p[1]; og.gain.value = p[2];
+      o.connect(og); og.connect(g);
+      o.start(t); o.stop(t+dur+0.05);
+    });
+  } catch(e){}
+}
+function flash(m){
+  const el = document.querySelector('.key[data-m="'+m+'"]');
+  if (!el) return;
+  el.classList.add('playing');
+  setTimeout(() => el.classList.remove('playing'), 260);
+}
+function stopPlay(){
+  timers.forEach(clearTimeout); timers = [];
+  $('play').innerHTML = '&#9654; Play scale';
+}
+function playScale(){
+  if (timers.length){ stopPlay(); return; }
+  const rm = 60 + state.root, notes = cur().s, asc = [];
+  for (let o=0; o<state.oct; o++) notes.forEach(n => asc.push(rm+12*o+n));
+  asc.push(rm+12*state.oct);
+  const seq = asc.concat(asc.slice(0,-1).reverse());
+  seq.forEach((m,i) => timers.push(setTimeout(() => { tone(m); flash(m); }, i*300)));
+  timers.push(setTimeout(stopPlay, seq.length*300+150));
+  $('play').innerHTML = '&#9632; Stop';
+}
+
+/* ---------- keyboard ---------- */
+function renderKeyboard(){
+  const sc = cur(), notes = sc.s;
+  const names = noteNames(notes, state.root, state.flats);
+  const degs = degreeLabels(notes);
+  const offs = new Map(notes.map((n,i) => [n,i]));
+  const rootMidi = 60 + state.root, topMidi = rootMidi + 12*state.oct;
+  const isW = m => NAT.includes(((m%12)+12)%12);
+  const start = isW(rootMidi) ? rootMidi : rootMidi-1;
+  const end = isW(topMidi) ? topMidi : topMidi+1;
+  const W = 46, H = 200, BW = 28, BH = 124;
+  const whites = [];
+  for (let m=start; m<=end; m++) if (isW(m)) whites.push(m);
+  const wIdx = new Map(whites.map((m,i) => [m,i]));
+  const info = m => {
+    const off = (((m-rootMidi)%12)+12)%12;
+    const di = offs.has(off) ? offs.get(off) : -1;
+    return {di, inRun: m >= rootMidi && m <= topMidi};
+  };
+  const label = (m,x,y1,y2,cls) => {
+    const f = info(m);
+    if (f.di < 0 || !f.inRun) return '';
+    const r = f.di === 0 ? ' r' : '';
+    return '<text class="nm '+cls+r+'" x="'+x+'" y="'+y1+'">'+names[f.di]+'</text>' +
+           '<text class="dg '+cls+r+'" x="'+x+'" y="'+y2+'">'+degs[f.di]+'</text>';
+  };
+  const aria = m => {
+    const f = info(m);
+    return f.di >= 0 ? (names[f.di]+', degree '+degs[f.di]) : 'not in scale';
+  };
+  let s = '<svg viewBox="0 0 '+(whites.length*W)+' '+(H+3)+'" style="min-width:'+(whites.length*30)+'px" role="group" aria-label="Piano keyboard">';
+  whites.forEach((m,i) => {
+    const f = info(m);
+    const c = 'wk' + (f.di>=0 ? (f.di===0 && f.inRun ? ' root' : ' on') : '') + (f.di>=0 && !f.inRun ? ' out' : '');
+    s += '<g class="key" data-m="'+m+'" tabindex="0" role="button" aria-label="'+aria(m)+'">' +
+         '<rect class="'+c+'" x="'+(i*W+1)+'" y="1" width="'+(W-2)+'" height="'+H+'" rx="5"/>' +
+         label(m, i*W+W/2, H-42, H-20, 'tw') + '</g>';
+  });
+  for (let m=start; m<=end; m++){
+    if (isW(m)) continue;
+    const f = info(m), x = (wIdx.get(m-1)+1)*W - BW/2;
+    const c = 'bk' + (f.di>=0 ? (f.di===0 && f.inRun ? ' root' : ' on') : '') + (f.di>=0 && !f.inRun ? ' out' : '');
+    s += '<g class="key" data-m="'+m+'" tabindex="0" role="button" aria-label="'+aria(m)+'">' +
+         '<rect class="'+c+'" x="'+x+'" y="1" width="'+BW+'" height="'+BH+'" rx="4"/>' +
+         label(m, x+BW/2, BH-34, BH-14, 'tb') + '</g>';
+  }
+  s += '</svg>';
+  $('kbdScroll').innerHTML = s;
+}
+
+/* ---------- info panel ---------- */
+function chips(list, cls){
+  return list.map(t => '<span class="tag '+(cls||'')+'">'+t+'</span>').join('');
+}
+function pickMode(list){
+  return list.find(i => /modes/i.test(DATA.cats[DATA.scales[i].c])) ?? list[0];
+}
+function renderInfo(){
+  const sc = cur(), notes = sc.s, n = notes.length;
+  const names = noteNames(notes, state.root, state.flats);
+  const degs = degreeLabels(notes);
+  const rootName = (state.flats ? FLATS : SHARPS)[state.root];
+  const p = parseName(sc.n);
+  $('cat').textContent = DATA.cats[sc.c];
+  $('title').textContent = rootName + ' ' + p.primary;
+  $('aliases').textContent = p.aliases ? 'Also: ' + p.aliases : '';
+  $('aliases').hidden = !p.aliases;
+  const steps = stepsOf(notes);
+  const tr = transpositions(notes);
+  const same = (byKey[sc.key] || []).filter(i => i !== state.idx);
+  let h = '';
+  h += '<dt>Notes</dt><dd>' + names.map((t,i) => '<span class="tag'+(i===0?' root':'')+'">'+t+'</span>').join('') + '</dd>';
+  h += '<dt>Degrees</dt><dd>' + chips(degs) + '</dd>';
+  h += '<dt>Steps</dt><dd>' + steps.map(t => '<span class="tag step" title="'+t+' semitone'+(t>1?'s':'')+'">'+(STEP[t]||t)+'</span>').join('') + '</dd>';
+  h += '<dt>Semitones</dt><dd>' + chips(notes) + '</dd>';
+  h += '<dt>Size</dt><dd>' + n + ' notes' + (SIZE[n] ? ', ' + SIZE[n].toLowerCase() : '') + '</dd>';
+  h += '<dt>Transpositions</dt><dd>' + tr + (tr < 12 ? ' distinct (symmetrical)' : ' distinct') + '</dd>';
+  if (same.length){
+    h += '<dt>Same notes</dt><dd>' + same.map(i => '<button type="button" class="linklike" data-i="'+i+'">'+parseName(DATA.scales[i].n).primary+'</button>').join('') + '</dd>';
+  }
+  $('facts').innerHTML = h;
+
+  // pitch-class circle, root at top
+  const cx = 85, cy = 85, R = 58;
+  const pt = (k, r) => { const a = (-90 + k*30) * Math.PI/180; return [cx + r*Math.cos(a), cy + r*Math.sin(a)]; };
+  let svg = '<circle cx="'+cx+'" cy="'+cy+'" r="'+R+'" fill="none" stroke="var(--line)" stroke-width="1"/>';
+  svg += '<polygon points="' + notes.map(k => pt(k,R).map(v => v.toFixed(1)).join(',')).join(' ') + '" fill="var(--accent)" fill-opacity=".14" stroke="var(--accent)" stroke-width="1.5" stroke-linejoin="round"/>';
+  for (let k=0; k<12; k++){
+    const [x,y] = pt(k,R), on = notes.includes(k);
+    svg += '<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+(k===0?8:on?6:3.2)+'" fill="'+(k===0?'var(--root)':on?'var(--accent)':'var(--surface)')+'" stroke="'+(on?'none':'var(--muted)')+'" stroke-width="1"/>';
+    if (on){
+      const [lx,ly] = pt(k,R+17);
+      svg += '<text x="'+lx.toFixed(1)+'" y="'+(ly+4).toFixed(1)+'" text-anchor="middle" font-size="11" font-weight="600" fill="var(--muted)" font-family="Inter,system-ui,sans-serif">'+k+'</text>';
+    }
+  }
+  $('circle').innerHTML = svg;
+
+  // modes
+  const seen = new Set(), rows = [];
+  notes.forEach((nt,i) => {
+    const rot = notes.map(x => (x - nt + 12) % 12).sort((a,b) => a-b);
+    const key = rot.join(',');
+    if (seen.has(key)) return;
+    seen.add(key);
+    const m = byKey[key];
+    rows.push({i, idx: m ? pickMode(m) : -1, name: names[i], deg: degs[i]});
+  });
+  const modes = $('modes');
+  modes.innerHTML = '';
+  $('modesSub').textContent = rows.length < n
+    ? 'This scale repeats itself under rotation, so it has only ' + rows.length + ' distinct mode' + (rows.length>1?'s':'') + '.'
+    : 'Start on each note of the scale in turn. Select one to see it on the keyboard.';
+  rows.forEach(r => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'mode';
+    b.dataset.i = r.i;
+    if (r.i === 0) b.setAttribute('aria-current','true');
+    const label = r.idx >= 0 ? parseName(DATA.scales[r.idx].n).primary : 'Not in the sheet';
+    b.disabled = r.idx < 0;
+    b.innerHTML = '<span class="deg">'+r.deg+'</span><b>'+r.name+'</b><span class="n">'+label+'</span>';
+    b.addEventListener('click', () => {
+      state.idx = r.idx;
+      state.root = (state.root + notes[r.i]) % 12;
+      state.query = ''; $('q').value = '';
+      buildSelect(); render();
+    });
+    modes.appendChild(b);
+  });
+  $('modesCard').hidden = n < 5;
+}
+
+function render(){
+  stopPlay();
+  sel.value = String(state.idx);
+  document.querySelectorAll('#roots .chip').forEach((b,pc) => b.setAttribute('aria-checked', String(pc === state.root)));
+  renderKeyboard();
+  renderInfo();
+}
+
+/* ---------- wiring ---------- */
+$('q').addEventListener('input', e => {
+  state.query = e.target.value;
+  if (buildSelect()) render();
+});
+$('q').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && filtered.length){ state.idx = filtered[0]; sel.value = String(state.idx); render(); }
+});
+sel.addEventListener('change', () => { state.idx = +sel.value; render(); });
+function step(d){
+  if (!filtered.length) return;
+  const p = filtered.indexOf(state.idx);
+  state.idx = filtered[(p + d + filtered.length) % filtered.length];
+  render();
+}
+$('prev').addEventListener('click', () => step(-1));
+$('next').addEventListener('click', () => step(1));
+$('spell').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  state.flats = b.dataset.v === 'flat';
+  [...$('spell').children].forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  buildRoots(); render();
+});
+$('octs').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  state.oct = +b.dataset.v;
+  [...$('octs').children].forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  render();
+});
+$('play').addEventListener('click', playScale);
+$('kbdScroll').addEventListener('click', e => {
+  const k = e.target.closest('.key'); if (!k) return;
+  const m = +k.dataset.m; tone(m); flash(m);
+});
+$('kbdScroll').addEventListener('keydown', e => {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  const k = e.target.closest('.key'); if (!k) return;
+  e.preventDefault(); const m = +k.dataset.m; tone(m); flash(m);
+});
+$('facts').addEventListener('click', e => {
+  const b = e.target.closest('.linklike'); if (!b) return;
+  state.idx = +b.dataset.i; state.query = ''; $('q').value = '';
+  buildSelect(); render();
+});
+
+$('intro').textContent = 'Pick a scale and a starting note to see it on the keyboard. ' + DATA.scales.length + ' scales, from your Scales sheet.';
+$('foot').textContent = 'Amber marks the starting note. Blue marks the other scale tones. Select any key to hear it.';
+buildSelect(); buildRoots(); render();
+</script>
+
+</body></html>
